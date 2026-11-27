@@ -118,11 +118,17 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
       for (var index = 0; index < widget.diseaseNames.length; index++) {
         final resultIndex = index * 2;
         final diseaseName = widget.diseaseNames[index];
+        final apiFruitName =
+            widget.apiFruitNameByDisease[diseaseName] ?? widget.apiFruitName;
         diseaseScores[diseaseName] =
             results[resultIndex] as Map<String, dynamic>?;
-        histories[diseaseName] = _parseHistory(
-          results[resultIndex + 1] as List<dynamic>?,
+        final rawHistory = results[resultIndex + 1] as List<dynamic>?;
+        final parsedHistory = _parseHistory(rawHistory);
+        debugPrint(
+          '[DISEASE_GRAPH] fruit=$apiFruitName disease=$diseaseName '
+          'raw=${rawHistory?.length ?? 'null'} parsed=${parsedHistory.length}',
         );
+        histories[diseaseName] = parsedHistory;
       }
 
       setState(() {
@@ -167,7 +173,7 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
 
   Color _riskColor(double score) {
     if (score >= 60) return Colors.red;
-    if (score >= 30) return Colors.yellow;
+    if (score >= 30) return Colors.orange;
     return Colors.green;
   }
 

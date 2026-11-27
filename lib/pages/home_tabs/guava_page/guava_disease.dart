@@ -177,7 +177,7 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
 
   Color getRiskColor(double score) {
     if (score >= 60) return Colors.red;
-    if (score >= 30) return Colors.yellow;
+    if (score >= 30) return Colors.orange;
     return Colors.green;
   }
 

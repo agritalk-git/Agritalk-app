@@ -1085,7 +1085,15 @@ class ApiService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
-      return data['data']; // ✅ 只回傳 data 欄位
+      if (data is Map && data['data'] is Map) {
+        return Map<String, dynamic>.from(data['data'] as Map);
+      }
+      print(
+        'Unexpected GroupDevices/score response shape: '
+        'top-level=${data.runtimeType}, data='
+        '${data is Map ? data['data'].runtimeType : 'missing'}',
+      );
+      return null;
     } else {
       print('取得病蟲害預測失敗: ${response.statusCode}');
       return null;
@@ -1119,9 +1127,17 @@ class ApiService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
-      if (data is Map && data.containsKey('data') && data['data'] is List) {
+      if (data is List) {
+        return data;
+      }
+      if (data is Map && data['data'] is List) {
         return data['data'] as List;
       }
+      print(
+        'Unexpected GroupDevices/score_history response shape: '
+        'top-level=${data.runtimeType}, data='
+        '${data is Map ? data['data'].runtimeType : 'missing'}',
+      );
       return [];
     } else {
       print('取得病蟲害歷史預測失敗: ${response.statusCode}');

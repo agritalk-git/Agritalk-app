@@ -113,8 +113,8 @@ class FruitPlatformPage extends StatelessWidget {
                             groupUUID: currentGroupUUID,
                             cropName: '小番茄',
                             apiFruitName: '番茄',
-                            diseaseNames: ['銀葉粉虱', '白粉病', '灰黴病'],
-                            apiFruitNameByDisease: {'銀葉粉虱': '小番茄'},
+                            diseaseNames: ['銀葉粉蝨', '白粉病', '灰黴病'],
+                            apiFruitNameByDisease: {'銀葉粉蝨': '小番茄'},
                             groupLabel: '彰化縣秀水鄉小番茄',
                           );
                         } else if (fruitName == '洋香瓜' &&
@@ -127,7 +127,7 @@ class FruitPlatformPage extends StatelessWidget {
                             diseaseNames: [
                               '瓜實蠅',
                               '白粉病',
-                              '銀葉粉虱',
+                              '銀葉粉蝨',
                               '炭疽病',
                               '露菌病',
                               '灰黴病',
@@ -141,7 +141,12 @@ class FruitPlatformPage extends StatelessWidget {
                             groupUUID: currentGroupUUID,
                             cropName: '芒果',
                             apiFruitName: '芒果',
-                            diseaseNames: ['東方果實蠅', '炭疽病'],
+                            diseaseNames: [
+                              '東方果實蠅',
+                              '炭疽病',
+                              '花薊馬',
+                              '小黃薊馬',
+                            ],
                             groupLabel: '彰化縣埔心鄉芒果',
                           );
                         } else if (fruitName == '小黃瓜' &&
@@ -151,7 +156,7 @@ class FruitPlatformPage extends StatelessWidget {
                             groupUUID: currentGroupUUID,
                             cropName: '小黃瓜',
                             apiFruitName: '小黃瓜',
-                            diseaseNames: ['露菌病'],
+                            diseaseNames: ['露菌病', '棉蚜'],
                             groupLabel: '彰化縣埤頭鄉小黃瓜',
                           );
                         } else if (fruitName == '紅龍果' &&

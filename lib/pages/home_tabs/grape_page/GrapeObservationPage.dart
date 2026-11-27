@@ -352,18 +352,6 @@ class _FeatureChartState extends State<FeatureChart>
       );
     });
 
-    if (widget.myData.isNotEmpty) {
-      seriesList.add(
-        LineSeries<ChartData, DateTime>(
-          dataSource: widget.myData,
-          xValueMapper: (d, _) => d.time,
-          yValueMapper: (d, _) => d.value,
-          width: 2,
-          name: '我的數據',
-          markerSettings: const MarkerSettings(isVisible: true),
-        ),
-      );
-    }
 
     final hasAnyData =
         seriesList.whereType<LineSeries<ChartData, DateTime>>().isNotEmpty;

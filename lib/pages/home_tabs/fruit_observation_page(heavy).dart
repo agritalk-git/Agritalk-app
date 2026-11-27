@@ -337,19 +337,6 @@ class _FruitFeatureChartState extends State<_FruitFeatureChart>
         ),
       );
     }
-    if (widget.myPoints.isNotEmpty) {
-      series.add(
-        LineSeries<_ObservationPoint, DateTime>(
-          dataSource: widget.myPoints,
-          xValueMapper: (point, _) => point.time,
-          yValueMapper: (point, _) => point.value,
-          name: '我的數據',
-          color: Colors.teal,
-          width: 2,
-          markerSettings: const MarkerSettings(isVisible: true),
-        ),
-      );
-    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -435,7 +422,7 @@ class _FruitFeatureChartState extends State<_FruitFeatureChart>
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  '此圖表顯示所選期間內的群組觀測資料；登入後也會顯示「我的數據」，'
+                  '此圖表顯示所選期間內的群組觀測資料，'
                   '來源為此帳號可存取的觀測資料，可能包含不同田區。'
                   '可使用圖表縮放及平移查看資料。',
                   style: TextStyle(height: 1.5),
