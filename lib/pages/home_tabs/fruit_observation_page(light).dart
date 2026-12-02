@@ -36,20 +36,20 @@ class _FruitObservationPageState extends State<FruitObservationPage> {
   };
 
   static const _featureNames = <String, String>{
-    'Temperature': '環境溫度(°C)',
-    'Humidity': '環境相對濕度(%)',
-    'Luminance': '照度(lux)',
-    'Photosynthetically Active Radiation': '光合作用率 (W)',
-    'Carbon Dioxide': '二氧化碳(ppm)',
-    'Atmospheric Pressure': '大氣壓力(hPa)',
-    'Precipitation': '即時降雨量(mm³)',
-    'Soil Temperature': '土壤溫度(°C)',
-    'Soil Moisture': '土壤濕度(%)',
-    'Soil Electrical Conductivity': '土壤電導度(μS/cm)',
-    'Potential of Hydrogen': '酸鹼度(pH)',
-    'SoilP': '土壤磷()',
-    'SoilK': '土壤鉀()',
-    'SoilN': '土壤氮()',    
+    'Temperature': '溫度 (℃)',
+    'Humidity': '濕度 (%)',
+    'Illuminance': '光照 (Lux)',
+    'Photosynthetically Active Radiation': '光合有效輻射 (W/m²)',
+    'Carbon Dioxide': '二氧化碳 (ppm)',
+    'Atmospheric Pressure': '大氣壓力 (Pa)',
+    'Precipitation': '及時雨量 (mm)',
+    'Soil Temperature': '土壤溫度 (℃)',
+    'Soil Moisture': '土壤濕度 (%)',
+    'Soil Electrical Conductivity': '土壤EC (μs/cm)',
+    'Potential of Hydrogen': '土壤pH (PH)',
+    'SoilP': '土壤_磷 (mg/kg)',
+    'SoilK': '土壤_鉀 (mg/kg)',
+    'SoilN': '土壤_氮 (mg/kg)',
   };
 
   final _apiService = ApiService();

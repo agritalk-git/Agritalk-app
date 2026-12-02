@@ -34,7 +34,7 @@ class _GuavaObservationPageState extends State<GuavaObservationPage> {
     'Humidity': '環境相對濕度(%)',
     'Precipitation': '時降雨量(mm/h)',
     'Luminance': '照度(lux)',
-    'Photosynthetically Active Radiation': 'PAR(光合作用有效輻射)',
+    'Photosynthetically Active Radiation': '紅外線強度 (lux)',
     'Solar Radiation': '紫外線(UVI)',
     'Carbon Dioxide': '二氧化碳(ppm)',
     'Wind Direction': '風向(°)',

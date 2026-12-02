@@ -32,7 +32,6 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
   static const _purple = Color(0xFF7B4DBB);
 
   final _apiService = ApiService();
-  Map<String, Map<String, dynamic>?> _diseaseScores = {};
   Map<String, List<_FruitScorePoint>> _histories = {};
   bool _loading = true;
   String? _error;
@@ -80,49 +79,33 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
     }
 
     try {
-      final requests = <Future<Object?>>[];
+      final requests = <Future<List<dynamic>?>>[];
       for (final diseaseName in widget.diseaseNames) {
         final apiFruitName =
             widget.apiFruitNameByDisease[diseaseName] ?? widget.apiFruitName;
-        requests
-          ..add(
-            _timed<Map<String, dynamic>?>(
-              label: '${widget.groupLabel} - 即時 $diseaseName',
-              run:
-                  () => _apiService.fetchGroupScore(
-                    groupUUID: widget.groupUUID,
-                    fruit: apiFruitName,
-                    disease: diseaseName,
-                  ),
-            ),
-          )
-          ..add(
-            _timed<List<dynamic>?>(
-              label: '${widget.groupLabel} - 歷史 $diseaseName',
-              run:
-                  () => _apiService.fetchGroupScoreHistory(
-                    groupUUID: widget.groupUUID,
-                    fruit: apiFruitName,
-                    disease: diseaseName,
-                  ),
-            ),
-          );
+        requests.add(
+          _timed<List<dynamic>?>(
+            label: '${widget.groupLabel} - 歷史 $diseaseName',
+            run:
+                () => _apiService.fetchGroupScoreHistory(
+                  groupUUID: widget.groupUUID,
+                  fruit: apiFruitName,
+                  disease: diseaseName,
+                ),
+          ),
+        );
       }
 
       final results = await Future.wait(requests);
 
       if (!mounted || requestId != _requestId) return;
 
-      final diseaseScores = <String, Map<String, dynamic>?>{};
       final histories = <String, List<_FruitScorePoint>>{};
       for (var index = 0; index < widget.diseaseNames.length; index++) {
-        final resultIndex = index * 2;
         final diseaseName = widget.diseaseNames[index];
         final apiFruitName =
             widget.apiFruitNameByDisease[diseaseName] ?? widget.apiFruitName;
-        diseaseScores[diseaseName] =
-            results[resultIndex] as Map<String, dynamic>?;
-        final rawHistory = results[resultIndex + 1] as List<dynamic>?;
+        final rawHistory = results[index];
         final parsedHistory = _parseHistory(rawHistory);
         debugPrint(
           '[DISEASE_GRAPH] fruit=$apiFruitName disease=$diseaseName '
@@ -132,7 +115,6 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
       }
 
       setState(() {
-        _diseaseScores = diseaseScores;
         _histories = histories;
         _loading = false;
       });
@@ -179,7 +161,7 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
 
   Widget _buildDiseaseCard(
     String diseaseName,
-    double? score,
+    double? latestHistoryScore,
     List<_FruitScorePoint> history,
   ) {
     return Card(
@@ -214,13 +196,17 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    score == null
-                        ? '${widget.groupLabel}：無即時分數'
-                        : '${widget.groupLabel}：${_riskLabel(score)}'
-                            '（${score.toStringAsFixed(1)}%）',
+                    latestHistoryScore == null
+                        ? '${widget.groupLabel}：無歷史分數'
+                        : '${widget.groupLabel}：'
+                            '${_riskLabel(latestHistoryScore)}'
+                            '（${latestHistoryScore.toStringAsFixed(1)}%）',
                     style: TextStyle(
                       fontSize: 14,
-                      color: score == null ? Colors.grey : _riskColor(score),
+                      color:
+                          latestHistoryScore == null
+                              ? Colors.grey
+                              : _riskColor(latestHistoryScore),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -297,13 +283,16 @@ class _FruitDiseasePageState extends State<FruitDiseasePage> {
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),
               ),
             ],
-            ...widget.diseaseNames.map(
-              (diseaseName) => _buildDiseaseCard(
+            ...widget.diseaseNames.map((diseaseName) {
+              final history = _histories[diseaseName] ?? const [];
+              final latestHistoryScore =
+                  history.isEmpty ? null : history.last.score;
+              return _buildDiseaseCard(
                 diseaseName,
-                _scoreAtMost100(_diseaseScores[diseaseName]?['score']),
-                _histories[diseaseName] ?? const [],
-              ),
-            ),
+                latestHistoryScore,
+                history,
+              );
+            }),
             const SizedBox(height: 24),
           ],
         ),

@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_service.dart';
 import 'package:chcg_iot_app/register_page.dart'; // 註冊畫面
@@ -51,9 +55,9 @@ class _LoginPageState extends State<LoginPage> {
     if (!isGuest) {
       if (usernameController.text.trim().isEmpty ||
           passwordController.text.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('請輸入帳號與密碼')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('請輸入帳號與密碼')));
         return;
       }
     }
@@ -67,16 +71,60 @@ class _LoginPageState extends State<LoginPage> {
     final prefs = await SharedPreferences.getInstance();
     final fcmToken = prefs.getString('fcm_token'); // 可能為 null
 
-    final result = await apiService.login(username, password, fcmToken);
-
+    Map<String, dynamic>? result;
+    String? errorMessage;
+    try {
+      result = await apiService.login(username, password, fcmToken);
+    } on TimeoutException {
+      errorMessage = 'API request timed out after 15 seconds.';
+    } on SocketException catch (error) {
+      errorMessage = 'Network/DNS error: ${error.message}';
+    } on HandshakeException catch (error) {
+      errorMessage = 'TLS certificate/handshake error: ${error.message}';
+    } on http.ClientException catch (error) {
+      errorMessage = 'API connection error (network/DNS/TLS): ${error.message}';
+    } on LoginApiException catch (error) {
+      final body = error.responseBody.trim();
+      final details =
+          body.isEmpty
+              ? ''
+              : ': ${body.substring(0, body.length > 300 ? 300 : body.length)}';
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        errorMessage =
+            'Backend rejected login (HTTP ${error.statusCode}). '
+            'Check credentials or account status$details';
+      } else if (error.statusCode >= 500) {
+        errorMessage =
+            'Backend server error (HTTP ${error.statusCode})$details';
+      } else {
+        errorMessage = 'Login API returned HTTP ${error.statusCode}$details';
+      }
+    } on FormatException catch (error) {
+      errorMessage = 'API returned invalid JSON: ${error.message}';
+    } on StateError catch (error) {
+      errorMessage = 'App configuration error: ${error.message}';
+    } finally {
+      if (mounted) {
+        setState(() => _isLoggingIn = false);
+      }
+    }
 
     if (!mounted) return;
 
-    setState(() => _isLoggingIn = false);
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMessage),
+          duration: const Duration(seconds: 10),
+        ),
+      );
+      return;
+    }
 
-    if (result != null && result['token'] != null) {
+    final token = result?['token'];
+    if (token is String && token.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('token', result['token']);
+      await prefs.setString('token', token);
 
       if (!isGuest) {
         if (_rememberMe) {
@@ -91,8 +139,11 @@ class _LoginPageState extends State<LoginPage> {
       Navigator.pushReplacementNamed(context, '/home');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(isGuest ? '訪客登入失敗' : '登入失敗，請檢查帳號密碼'),
+        const SnackBar(
+          content: Text(
+            'API returned HTTP 200 but did not provide a valid login token.',
+          ),
+          duration: Duration(seconds: 10),
         ),
       );
     }
@@ -120,10 +171,7 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Logo
-                    Image.asset(
-                      'assets/logo_icon.png',
-                      width: 140,
-                    ),
+                    Image.asset('assets/logo_icon.png', width: 140),
                     const SizedBox(height: 12),
                     const Text(
                       '彰化智慧雲',
@@ -136,10 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 4),
                     const Text(
                       '請先登入以使用完整功能',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                     const SizedBox(height: 24),
 
@@ -251,25 +296,26 @@ class _LoginPageState extends State<LoginPage> {
                                 ),
                                 onPressed:
                                     _isLoggingIn ? null : () => _login(context),
-                                child: _isLoggingIn
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                            Colors.white,
+                                child:
+                                    _isLoggingIn
+                                        ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  Colors.white,
+                                                ),
+                                          ),
+                                        )
+                                        : const Text(
+                                          '登入',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                      )
-                                    : const Text(
-                                        '登入',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
                               ),
                             ),
 
@@ -288,18 +334,22 @@ class _LoginPageState extends State<LoginPage> {
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
-                                onPressed: _isLoggingIn
-                                    ? null
-                                    : () async {
-                                        final prefs =
-                                            await SharedPreferences
-                                                .getInstance();
-                                        await prefs.setString(
-                                            'token', 'GUEST_MODE');
-                                        if (!mounted) return;
-                                        Navigator.pushReplacementNamed(
-                                            context, '/home');
-                                      },
+                                onPressed:
+                                    _isLoggingIn
+                                        ? null
+                                        : () async {
+                                          final prefs =
+                                              await SharedPreferences.getInstance();
+                                          await prefs.setString(
+                                            'token',
+                                            'GUEST_MODE',
+                                          );
+                                          if (!mounted) return;
+                                          Navigator.pushReplacementNamed(
+                                            context,
+                                            '/home',
+                                          );
+                                        },
                                 child: const Text(
                                   '訪客瀏覽',
                                   style: TextStyle(
@@ -319,8 +369,8 @@ class _LoginPageState extends State<LoginPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) =>
-                                          const RegisterPage(),
+                                      builder:
+                                          (context) => const RegisterPage(),
                                     ),
                                   );
                                 },
@@ -349,10 +399,7 @@ class _LoginPageState extends State<LoginPage> {
                     const Text(
                       '建議使用者於公共裝置上避免勾選「記住帳號密碼」。',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: Colors.white70, fontSize: 11),
                     ),
                   ],
                 ),

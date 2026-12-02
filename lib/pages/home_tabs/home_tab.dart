@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:chcg_iot_app/pages/home_tabs/guava_page/guava_page.dart';
 import 'package:chcg_iot_app/pages/home_tabs/grape_page/grape_page.dart';
 import 'package:chcg_iot_app/pages/home_tabs/fruit_platform_page.dart';
+import 'package:chcg_iot_app/pages/home_tabs/my_data_comparison_page.dart';
 import 'package:chcg_iot_app/pages/home_tabs/disease_ai/main.dart';
 import 'package:chcg_iot_app/pages/home_tabs/NewsDetailPage.dart';
 import 'package:chcg_iot_app/core/api_service.dart';
@@ -26,8 +27,14 @@ class _EntryTile extends StatelessWidget {
   final String title;
   final String? image;
   final VoidCallback? onTap;
+  final double imageScaleX;
 
-  const _EntryTile({required this.title, this.image, required this.onTap});
+  const _EntryTile({
+    required this.title,
+    this.image,
+    this.onTap,
+    this.imageScaleX = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +58,11 @@ class _EntryTile extends StatelessWidget {
                           size: 36,
                         ),
                       )
-                      : Image.asset(image!, fit: BoxFit.cover),
+                      : Transform.scale(
+                        scaleX: imageScaleX,
+                        scaleY: 1,
+                        child: Image.asset(image!, fit: BoxFit.cover),
+                      ),
             ),
           ),
           const SizedBox(height: 6),
@@ -302,6 +313,13 @@ class _HomeTabState extends State<HomeTab> {
         'groupUUID': 'a0c34dd5-1755-4cf4-a6fb-e71c65d2f167',
         'observationsEnabled': true,
       },
+      {
+        'title': '數據比較',
+        'subtitle': '比較果樹群組與個別裝置數據',
+        'image': 'assets/homepage/my_data_comparison.png',
+        'imageScaleX': 1.16,
+        'url': null,
+      },
     ];
 
     final List<Map<String, Object?>> otherEntries = [
@@ -404,6 +422,11 @@ class _HomeTabState extends State<HomeTab> {
           context,
           MaterialPageRoute(builder: (_) => const GrapePage()),
         );
+      } else if (title == '數據比較') {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MyDataComparisonPage()),
+        );
       } else if (e['fruitName'] is String) {
         Navigator.push(
           context,
@@ -483,6 +506,7 @@ class _HomeTabState extends State<HomeTab> {
           return _EntryTile(
             title: e['title'].toString(),
             image: e['image']?.toString(),
+            imageScaleX: (e['imageScaleX'] as num?)?.toDouble() ?? 1,
             onTap: () => handleEntryTap(context, e),
           );
         },

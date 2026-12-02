@@ -8,6 +8,13 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:dio/dio.dart';
 
+class LoginApiException implements Exception {
+  final int statusCode;
+  final String responseBody;
+
+  const LoginApiException(this.statusCode, this.responseBody);
+}
+
 class ApiService {
   final baseUrl = dotenv.env['API_BASE_URL'];
 
@@ -16,7 +23,14 @@ class ApiService {
     String password,
     String? fcm_token,
   ) async {
-    final url = Uri.parse('$baseUrl/odata/api/v1-Odata/account/login');
+    final configuredBaseUrl = baseUrl;
+    if (configuredBaseUrl == null || configuredBaseUrl.trim().isEmpty) {
+      throw StateError('API_BASE_URL is not configured');
+    }
+
+    final url = Uri.parse(
+      '$configuredBaseUrl/odata/api/v1-Odata/account/login',
+    );
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
@@ -25,15 +39,17 @@ class ApiService {
         'password': password,
         'fcm_token': fcm_token,
       }),
-    );
+    ).timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException('Login response was not a JSON object');
+      }
       return data;
-    } else {
-      print('登入失敗: ${response.statusCode} ${response.body}');
-      return null;
     }
+
+    throw LoginApiException(response.statusCode, response.body);
   }
 
   Future<Map<String, dynamic>?> register({
@@ -1108,7 +1124,9 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('token');
 
-    if (token == null) return null;
+    if (token == null) {
+      throw Exception('登入狀態已失效，請重新登入');
+    }
 
     final encodedFruit = Uri.encodeComponent(fruit);
     final encodedDisease = Uri.encodeComponent(disease);
@@ -1138,10 +1156,9 @@ class ApiService {
         'top-level=${data.runtimeType}, data='
         '${data is Map ? data['data'].runtimeType : 'missing'}',
       );
-      return [];
+      throw const FormatException('病蟲害歷史預測回應格式不正確');
     } else {
-      print('取得病蟲害歷史預測失敗: ${response.statusCode}');
-      return null;
+      throw Exception('取得病蟲害歷史預測失敗：HTTP ${response.statusCode}');
     }
   }
 

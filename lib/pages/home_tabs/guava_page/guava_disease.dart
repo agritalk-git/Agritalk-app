@@ -25,10 +25,6 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
     label: '彰化縣社頭鄉芭樂',
   );
 
-  // 即時資料
-  Map<String, dynamic>? scaleA, anthraA;
-  Map<String, dynamic>? scaleB, anthraB;
-
   // 歷史資料（畫圖）
   List<ChartData> scaleHistA = [];
   List<ChartData> scaleHistB = [];
@@ -69,22 +65,8 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
     });
 
     try {
-      // 兩個場域 × (即時2 + 歷史2) = 8 支請求併發
+      // 兩個場域 × 兩種病害 = 4 支歷史資料請求併發
       final futures = await Future.wait([
-        // A 即時
-        _timed<Map<String, dynamic>?>(
-          label: '${_groupA.label} - 即時 介殼蟲',
-          run: () => apiService.fetchGroupScore(
-            groupUUID: _groupA.uuid, fruit: '番石榴', disease: '介殼蟲',
-          ),
-        ),
-        _timed<Map<String, dynamic>?>(
-          label: '${_groupA.label} - 即時 炭疽病',
-          run: () => apiService.fetchGroupScore(
-            groupUUID: _groupA.uuid, fruit: '番石榴', disease: '炭疽病',
-          ),
-        ),
-        // A 歷史
         _timed<List<dynamic>?>(
           label: '${_groupA.label} - 歷史 介殼蟲',
           run: () => apiService.fetchGroupScoreHistory(
@@ -97,21 +79,6 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
             groupUUID: _groupA.uuid, fruit: '番石榴', disease: '炭疽病',
           ),
         ),
-
-        // B 即時
-        _timed<Map<String, dynamic>?>(
-          label: '${_groupB.label} - 即時 介殼蟲',
-          run: () => apiService.fetchGroupScore(
-            groupUUID: _groupB.uuid, fruit: '番石榴', disease: '介殼蟲',
-          ),
-        ),
-        _timed<Map<String, dynamic>?>(
-          label: '${_groupB.label} - 即時 炭疽病',
-          run: () => apiService.fetchGroupScore(
-            groupUUID: _groupB.uuid, fruit: '番石榴', disease: '炭疽病',
-          ),
-        ),
-        // B 歷史
         _timed<List<dynamic>?>(
           label: '${_groupB.label} - 歷史 介殼蟲',
           run: () => apiService.fetchGroupScoreHistory(
@@ -128,16 +95,10 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
 
       if (!mounted) return;
 
-      // 依序取回
-      scaleA = futures[0] as Map<String, dynamic>?;
-      anthraA = futures[1] as Map<String, dynamic>?;
-      final histScaleARaw = futures[2] as List<dynamic>?;
-      final histAnthraARaw = futures[3] as List<dynamic>?;
-
-      scaleB = futures[4] as Map<String, dynamic>?;
-      anthraB = futures[5] as Map<String, dynamic>?;
-      final histScaleBRaw = futures[6] as List<dynamic>?;
-      final histAnthraBRaw = futures[7] as List<dynamic>?;
+      final histScaleARaw = futures[0];
+      final histAnthraARaw = futures[1];
+      final histScaleBRaw = futures[2];
+      final histAnthraBRaw = futures[3];
 
       List<ChartData> toChart(List<dynamic>? raw) {
         if (raw == null) return [];
@@ -145,7 +106,8 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
           final t = DateTime.parse(e['time'].toString());
           final v = double.tryParse(e['score']?.toString() ?? '0') ?? 0.0;
           return ChartData(t, v);
-        }).toList();
+        }).toList()
+          ..sort((a, b) => a.time.compareTo(b.time));
       }
 
       setState(() {
@@ -181,21 +143,38 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
     return Colors.green;
   }
 
+  Widget _buildGroupScore(String label, double? score) {
+    final scoreText =
+        score == null
+            ? '$label：無歷史分數'
+            : '$label：${getRiskLabel(score)}（${score.toStringAsFixed(1)}%）';
+    return Row(
+      children: [
+        const Icon(Icons.location_on, color: Colors.indigo),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            scoreText,
+            style: TextStyle(
+              fontSize: 14,
+              color: score == null ? Colors.grey : getRiskColor(score),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildCombinedCard({
     required String title,
-    required Map<String, dynamic>? currentA,
-    required Map<String, dynamic>? currentB,
     required List<ChartData> histA,
     required List<ChartData> histB,
     required String labelA,
     required String labelB,
-
-     
   }) {
-    final double scoreA = (currentA?['score'] ?? 0).toDouble();
-    final double scoreB = (currentB?['score'] ?? 0).toDouble();
-    final String scoreNameA = getRiskLabel(scoreA);
-    final String scoreNameB = getRiskLabel(scoreB);
+    final latestScoreA = histA.isEmpty ? null : histA.last.value;
+    final latestScoreB = histB.isEmpty ? null : histB.last.value;
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
@@ -203,102 +182,85 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // 標題
-          Row(
-            children: [
-              const Icon(Icons.bug_report, color: Color(0xFF7B4DBB)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF7B4DBB),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 標題
+            Row(
+              children: [
+                const Icon(Icons.bug_report, color: Color(0xFF7B4DBB)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF7B4DBB),
+                    ),
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildGroupScore(labelA, latestScoreA),
+                const SizedBox(height: 8),
+                _buildGroupScore(labelB, latestScoreB),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 圖表（兩條線同圖）
+            if (histA.isEmpty && histB.isEmpty)
+              const Text('無歷史資料', style: TextStyle(color: Colors.grey))
+            else
+              SizedBox(
+                height: 260,
+                child: SfCartesianChart(
+                  legend: const Legend(
+                    isVisible: true,
+                    position: LegendPosition.bottom,
+                  ),
+                  primaryXAxis: DateTimeAxis(
+                    dateFormat: DateFormat('MM/dd'),
+                    intervalType: DateTimeIntervalType.days,
+                  ),
+                  primaryYAxis: NumericAxis(
+                    title: const AxisTitle(text: '風險指數(%)'),
+                    minimum: 0,
+                    maximum: 100,
+                  ),
+                  tooltipBehavior: TooltipBehavior(
+                    enable: true,
+                    format: 'series.name\n{point.x} : {point.y}%',
+                  ),
+                  zoomPanBehavior: ZoomPanBehavior(
+                    enablePinching: true,
+                    enablePanning: true,
+                    enableDoubleTapZooming: true,
+                  ),
+                  series: <CartesianSeries>[
+                    LineSeries<ChartData, DateTime>(
+                      name: labelA,
+                      dataSource: histA,
+                      xValueMapper: (ChartData d, _) => d.time,
+                      yValueMapper: (ChartData d, _) => d.value,
+                      markerSettings: const MarkerSettings(isVisible: true),
+                    ),
+                    LineSeries<ChartData, DateTime>(
+                      name: labelB,
+                      dataSource: histB,
+                      xValueMapper: (ChartData d, _) => d.time,
+                      yValueMapper: (ChartData d, _) => d.value,
+                      markerSettings: const MarkerSettings(isVisible: true),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 即時分數（兩鄉鎮）
-          Row(
-            children: [
-              const Icon(Icons.location_on, color: Colors.indigo),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '$labelA：${scoreNameA}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: getRiskColor(scoreA),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Icon(Icons.location_on, color: Colors.indigo),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '$labelB：${scoreNameB}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: getRiskColor(scoreB),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // 圖表（兩條線同圖）
-          (histA.isEmpty && histB.isEmpty)
-              ? const Text('無歷史資料', style: TextStyle(color: Colors.grey))
-              : SizedBox(
-                  height: 260,
-                  child: SfCartesianChart(
-                    legend: const Legend(isVisible: true, position: LegendPosition.bottom),
-                    primaryXAxis: DateTimeAxis(
-                      dateFormat: DateFormat('MM/dd'),
-                      intervalType: DateTimeIntervalType.days,
-                    ),
-                    primaryYAxis: NumericAxis(
-                      title: const AxisTitle(text: '風險指數(%)'),
-                      minimum: 0,
-                      maximum: 100,
-                    ),
-                    tooltipBehavior: TooltipBehavior(
-                      enable: true,
-                      format: 'series.name\n{point.x} : {point.y}%',
-                    ),
-                    zoomPanBehavior: ZoomPanBehavior(
-                      enablePinching: true,
-                      enablePanning: true,
-                      enableDoubleTapZooming: true,
-                    ),
-                    series: <CartesianSeries>[
-                      LineSeries<ChartData, DateTime>(
-                        name: labelA,
-                        dataSource: histA,
-                        xValueMapper: (ChartData d, _) => d.time,
-                        yValueMapper: (ChartData d, _) => d.value,
-                        markerSettings: const MarkerSettings(isVisible: true),
-                      ),
-                      LineSeries<ChartData, DateTime>(
-                        name: labelB,
-                        dataSource: histB,
-                        xValueMapper: (ChartData d, _) => d.time,
-                        yValueMapper: (ChartData d, _) => d.value,
-                        markerSettings: const MarkerSettings(isVisible: true),
-                      ),
-                    ],
-                  ),
-                ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -335,8 +297,6 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
                   // 介殼蟲（兩鄉鎮同一張圖）
                   _buildCombinedCard(
                     title: '介殼蟲',
-                    currentA: scaleA,
-                    currentB: scaleB,
                     histA: scaleHistA,
                     histB: scaleHistB,
                     labelA: labelA,
@@ -346,8 +306,6 @@ class _GuavaDiseasePageState extends State<GuavaDiseasePage> {
                   // 炭疽病（兩鄉鎮同一張圖）
                   _buildCombinedCard(
                     title: '炭疽病',
-                    currentA: anthraA,
-                    currentB: anthraB,
                     histA: anthraHistA,
                     histB: anthraHistB,
                     labelA: labelA,

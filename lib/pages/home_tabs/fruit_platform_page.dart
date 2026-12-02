@@ -141,12 +141,7 @@ class FruitPlatformPage extends StatelessWidget {
                             groupUUID: currentGroupUUID,
                             cropName: '芒果',
                             apiFruitName: '芒果',
-                            diseaseNames: [
-                              '東方果實蠅',
-                              '炭疽病',
-                              '花薊馬',
-                              '小黃薊馬',
-                            ],
+                            diseaseNames: ['東方果實蠅', '炭疽病', '花薊馬', '小黃薊馬'],
                             groupLabel: '彰化縣埔心鄉芒果',
                           );
                         } else if (fruitName == '小黃瓜' &&
@@ -165,7 +160,7 @@ class FruitPlatformPage extends StatelessWidget {
                             context,
                             groupUUID: currentGroupUUID,
                             cropName: '紅龍果',
-                            apiFruitName: '火龍果',
+                            apiFruitName: '紅龍果',
                             diseaseNames: ['莖潰瘍病'],
                             groupLabel: '彰化縣二林鎮紅龍果',
                           );
@@ -186,7 +181,13 @@ class FruitPlatformPage extends StatelessWidget {
                             groupUUID: currentGroupUUID,
                             cropName: '豌豆',
                             apiFruitName: '豌豆',
-                            diseaseNames: ['斜紋夜蛾', '白粉病'],
+                            diseaseNames: [
+                              '斜紋夜蛾',
+                              '白粉病',
+                              '南黃薊馬',
+                              '小黃薊馬',
+                              '銀葉粉蝨',
+                            ],
                             groupLabel: '彰化縣溪湖鎮豌豆',
                           );
                         } else if (fruitName == '花卉') {
